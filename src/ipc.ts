@@ -23,6 +23,7 @@ export type Hover = { text: string; code: boolean };
 export type Pos = { page: number; x: number; y: number };
 export type Target = { kind: "file"; path: string; offset: number } | ({ kind: "position" } & Pos);
 export type DiskChanges = { changed: string[]; added: FileMeta[]; removed: string[] };
+export type FontFile = { name: string; url: string };
 
 const encoder = new TextEncoder();
 
@@ -60,6 +61,9 @@ export const api = {
   jumpCursor: (path: string, offset: number) => invoke<Pos[]>("jump_cursor", { path, offset }),
   exportPdf: (path: string) => invoke<void>("export_pdf", { path }),
   saveCopy: (dir: string) => invoke<void>("save_copy", { dir }),
+
+  fontFiles: (family: string) => invoke<FontFile[]>("font_files", { family }),
+  downloadFont: async (url: string) => new Uint8Array(await invoke<ArrayBuffer>("download_font", { url })),
 
   shareHost: (events: Channel<ArrayBuffer>) => invoke<string>("share_host", { events }),
   shareJoin: (ticket: string, events: Channel<ArrayBuffer>) => invoke<void>("share_join", { ticket, events }),

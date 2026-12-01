@@ -147,6 +147,25 @@ export function createFile(path: string) {
   editor.focus();
 }
 
+/** Downloads a font family into `fonts/`, where Typst picks it up and collaborators get it. */
+export async function downloadFont(family: string) {
+  const project = getState().project;
+  if (!project) return;
+  const id = toast.loading(`Downloading ${family}`);
+  try {
+    for (const { name, url } of await api.fontFiles(family)) {
+      const path = `fonts/${name}`;
+      if (project.files.has(path)) continue;
+      const bytes = await api.downloadFont(url);
+      if (getState().project !== project) return void toast.dismiss(id);
+      project.createFile(path, bytes);
+    }
+    toast.success(`Added ${family}`, { id, description: "Saved in the fonts folder." });
+  } catch (error) {
+    toast.error(`Couldn't download ${family}`, { id, description: errorText(error) });
+  }
+}
+
 export async function renameFile(from: string, to: string) {
   const { project, active } = getState();
   if (!project) return;

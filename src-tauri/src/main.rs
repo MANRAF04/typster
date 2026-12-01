@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod engine;
+mod fonts;
 mod packages;
 mod project;
 mod share;
@@ -92,6 +93,8 @@ fn main() {
             engine::jump_cursor,
             engine::export_pdf,
             engine::save_copy,
+            fonts::font_files,
+            fonts::download_font,
             share::share_host,
             share::share_join,
             share::share_send,

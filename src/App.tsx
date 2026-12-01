@@ -18,10 +18,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { Toaster } from "sonner";
 import {
   closeProject,
+  downloadFont,
   exportPdf,
   forgetRecent,
   newProjectDialog,
@@ -292,6 +293,9 @@ function PreviewPane() {
   );
 }
 
+/** The family named by Typst's "unknown font family" warning, lowercased by Typst. */
+const missingFont = (message: string) => message.match(/^unknown font family: (.+)$/)?.[1] ?? null;
+
 function StatusBar() {
   const diagnostics = useStore((state) => state.diagnostics);
   const compileMs = useStore((state) => state.compileMs);
@@ -309,25 +313,34 @@ function StatusBar() {
         <Popover.Portal>
           <Popover.Positioner className="positioner" side="top" align="start" sideOffset={8}>
             <Popover.Popup className="menu problems">
-              {diagnostics.map((diag, i) => (
-                <Popover.Close
-                  key={i}
-                  className="problem"
-                  disabled={!diag.path || diag.path.startsWith("@")}
-                  onClick={() => diag.path && openFile(diag.path, diag.from)}
-                >
-                  {diag.error ? <CircleAlert className="error-icon" /> : <TriangleAlert className="warning-icon" />}
-                  <span className="problem-text">
-                    <span>{diag.message}</span>
-                    {diag.path && (
-                      <span className="problem-where">
-                        {diag.path}
-                        {diag.line !== null && `:${diag.line + 1}`}
+              {diagnostics.map((diag, i) => {
+                const font = missingFont(diag.message);
+                return (
+                  <Fragment key={i}>
+                    <Popover.Close
+                      className="problem"
+                      disabled={!diag.path || diag.path.startsWith("@")}
+                      onClick={() => diag.path && openFile(diag.path, diag.from)}
+                    >
+                      {diag.error ? <CircleAlert className="error-icon" /> : <TriangleAlert className="warning-icon" />}
+                      <span className="problem-text">
+                        <span>{diag.message}</span>
+                        {diag.path && (
+                          <span className="problem-where">
+                            {diag.path}
+                            {diag.line !== null && `:${diag.line + 1}`}
+                          </span>
+                        )}
                       </span>
+                    </Popover.Close>
+                    {font && (
+                      <Popover.Close className="menu-item" onClick={() => void downloadFont(font)}>
+                        <Download /> Download {font}
+                      </Popover.Close>
                     )}
-                  </span>
-                </Popover.Close>
-              ))}
+                  </Fragment>
+                );
+              })}
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

@@ -1,7 +1,7 @@
 import { ContextMenu } from "@base-ui/react/context-menu";
 import { BookOpen, ChevronRight, File, FileCode, FilePlus, FileText, Folder, Image, Pencil, Star, Trash, Type } from "lucide-react";
 import { useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { createFile, deleteFile, displayName, openFile, renameFile, setMainFile } from "./actions";
+import { createFile, deleteFile, displayName, downloadFont, openFile, renameFile, setMainFile } from "./actions";
 import { extension } from "./project";
 import { useStore, type Peer } from "./store";
 import { IconButton } from "./ui";
@@ -71,6 +71,7 @@ export function Sidebar() {
   const role = useStore((state) => state.share.role);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [creating, setCreating] = useState(false);
+  const [fetchingFont, setFetchingFont] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const tree = useMemo(() => buildTree(files), [files]);
@@ -154,9 +155,14 @@ export function Sidebar() {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span>Files</span>
-        <IconButton label="New file" onClick={() => setCreating(true)}>
-          <FilePlus />
-        </IconButton>
+        <div style={{ display: "flex" }}>
+          <IconButton label="Download font" onClick={() => setFetchingFont(true)}>
+            <Type />
+          </IconButton>
+          <IconButton label="New file" onClick={() => setCreating(true)}>
+            <FilePlus />
+          </IconButton>
+        </div>
       </div>
       <ContextMenu.Root>
         <ContextMenu.Trigger
@@ -174,6 +180,19 @@ export function Sidebar() {
                 createFile(name);
               }}
               onCancel={() => setCreating(false)}
+            />
+          )}
+          {fetchingFont && (
+            <NameInput
+              depth={0}
+              initial=""
+              placeholder="Font family, like Inter"
+              problem={(name) => (name.trim() ? null : "Enter a font family.")}
+              onSubmit={(name) => {
+                setFetchingFont(false);
+                void downloadFont(name);
+              }}
+              onCancel={() => setFetchingFont(false)}
             />
           )}
           {rows}
